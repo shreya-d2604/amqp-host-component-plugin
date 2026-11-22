@@ -1,0 +1,32 @@
+[package]
+name = "amqp-component-plugin"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "The wasmcloud:amqp host plugin as a host component plugin: publish and consume over AMQP 0-9-1 (RabbitMQ)."
+publish = false
+
+# Its own workspace, apart from the wasmCloud one, so it builds for
+# wasm32-wasip2 on its own.
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+amqprs = { version = "2.1.5", default-features = false }
+anyhow = "1"
+async-trait = "0.1"
+futures = { version = "0.3", default-features = false, features = ["std", "async-await"] }
+# `net` on WASI needs `--cfg tokio_unstable`, set in .cargo/config.toml. WASI
+# has no threads, so only the current-thread runtime is used.
+tokio = { version = "1.54", default-features = false, features = ["rt", "net", "time", "macros", "sync"] }
+tokio-util = { version = "0.7", default-features = false }
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std"] }
+wit-bindgen = { version = "0.60", features = ["async-spawn", "inter-task-wakeup"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true

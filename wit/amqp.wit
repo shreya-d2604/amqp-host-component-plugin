@@ -1,0 +1,125 @@
+package wasmcloud:amqp@0.1.0;
+
+/// Types shared by the publisher and the handler.
+///
+/// The broker this talks to, and the credentials it logs in with, are set in
+/// the binding's config. Nothing here names a broker.
+interface types {
+  /// How the broker stores a message.
+  enum delivery-mode {
+    /// Kept in memory only. Lost if the broker restarts.
+    transient,
+    /// Written to disk, so it survives a broker restart when the queue is
+    /// durable too.
+    persistent,
+  }
+
+  /// AMQP basic properties. Every field is optional on the wire.
+  record properties {
+    /// The body's MIME type, such as `application/json`.
+    content-type: option<string>,
+    /// The body's encoding, such as `gzip`.
+    content-encoding: option<string>,
+    /// Application headers. Only string values cross this interface: a header
+    /// the broker carries with another type arrives as its text form.
+    headers: list<tuple<string, string>>,
+    delivery-mode: option<delivery-mode>,
+    /// 0 to 9. Only queues declared with a maximum priority use it.
+    priority: option<u8>,
+    /// Ties a reply to the request it answers.
+    correlation-id: option<string>,
+    /// The queue the sender wants a reply on.
+    reply-to: option<string>,
+    /// How long the message may wait in a queue, in milliseconds, as text.
+    expiration: option<string>,
+    message-id: option<string>,
+    /// Seconds since the Unix epoch.
+    timestamp: option<u64>,
+    /// An application-defined message type name.
+    %type: option<string>,
+    app-id: option<string>,
+  }
+
+  /// A message delivered from one of the binding's queues.
+  record delivery {
+    /// The queue it was consumed from.
+    queue: string,
+    /// The exchange it was published to. Empty for the default exchange.
+    exchange: string,
+    routing-key: string,
+    /// Set when the broker delivered this message before and it was not
+    /// acked: the consumer that had it failed, nacked it, or lost its
+    /// connection. The work it stands for may already have been done.
+    redelivered: bool,
+    properties: properties,
+    body: list<u8>,
+  }
+
+  /// What the host tells the broker once the handler has returned.
+  variant settle {
+    /// Done: the broker deletes the message.
+    ack,
+    /// `basic.nack`. `true` puts the message back in its queue; `false` drops
+    /// it, or dead-letters it if the queue has a dead-letter exchange.
+    nack(bool),
+    /// `basic.reject`. Same meaning of the flag as `nack`.
+    reject(bool),
+  }
+
+  /// Why a publish failed.
+  variant amqp-error {
+    /// No live connection to the broker right now. The host reconnects on
+    /// its own; a later publish may succeed.
+    disconnected,
+    /// The request was malformed, for example a header the wire cannot
+    /// carry.
+    invalid(string),
+    /// The broker refused it. Reserved for publisher confirms, which this
+    /// version does not use: without them the broker answers a publish it
+    /// refuses, such as one to an exchange that does not exist, only by
+    /// closing the channel after `publish` has returned `ok`.
+    refused(string),
+    /// Anything that does not fit the cases above.
+    other(string),
+  }
+}
+
+/// Publishing, served by the host.
+interface publisher {
+  use types.{properties, amqp-error};
+
+  /// Publishes `body` to `exchange` with `routing-key`. An empty `exchange`
+  /// is the default exchange, which routes to the queue named by
+  /// `routing-key`.
+  ///
+  /// Returns once the message is written to the connection. There are no
+  /// publisher confirms, so `ok` does not mean that any queue stored it.
+  publish: async func(exchange: string, routing-key: string, properties: properties, body: list<u8>) -> result<_, amqp-error>;
+}
+
+/// Consuming, served by the workload. The host calls it once per delivery
+/// from the queues named in the binding's `queues` config.
+interface handler {
+  use types.{delivery, settle};
+
+  /// Handles one delivery and says how to settle it.
+  ///
+  /// Returning `err` (or trapping) settles it for you: the first failure is
+  /// nacked back into the queue, and a failure of a delivery that is already
+  /// `redelivered` is rejected without requeue, so one bad message cannot
+  /// loop for ever.
+  handle-delivery: async func(delivery: delivery) -> result<settle, string>;
+}
+
+/// A workload that only publishes.
+world publisher-only {
+  import types;
+  import publisher;
+}
+
+/// A workload that consumes, and may publish.
+world consumer {
+  import types;
+  import publisher;
+  export handler;
+}

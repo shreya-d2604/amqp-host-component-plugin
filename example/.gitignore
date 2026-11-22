@@ -1,0 +1,10 @@
+# The repository ignores `.wash/`, but `wash build` needs this project's
+# `.wash/config.yaml`.
+!.wash/
+.wash/*
+!.wash/config.yaml
+
+target/
+
+# Fetched by `wash build` (or `wkg wit fetch`); wkg.lock pins them.
+wit/deps/

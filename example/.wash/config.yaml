@@ -1,0 +1,36 @@
+version: 2.0.0
+
+build:
+  command: cargo build --release --target wasm32-wasip2
+  component_path: target/wasm32-wasip2/release/amqp_echo.wasm
+
+dev:
+  plugins:
+    - id: wasmcloud-amqp
+      # Built by `wash build` in the directory above.
+      file: ../target/wasm32-wasip2/release/amqp_component_plugin.wasm
+      # Where the broker is and who the plugin logs in as. The host lays every
+      # workload's own `wasmcloud:amqp` config over this.
+      config:
+        host: host.wasmcloud.internal
+        port: "5672"
+        username: wasm
+        password: wasm
+      # The keys only the operator may set. Under `workloadConfig: deny`, the
+      # default for `wash host`, a workload that sets one fails to deploy.
+      # `wash dev` allows it unless this entry says `workloadConfig: deny`.
+      hostOwnedKeys: [host, port, vhost, username, password]
+      # `host.wasmcloud.internal` is the machine `wash dev` runs on, so this
+      # reaches RabbitMQ on the port Docker publishes. The plugin may use only
+      # the ports listed here.
+      allowedHostLoopbackPorts: [5672]
+
+  # What this workload asks of the plugin: the interfaces, and the queue it
+  # consumes.
+  host_interfaces:
+    - namespace: wasmcloud
+      package: amqp
+      interfaces: [types, publisher, handler]
+      version: 0.1.0
+      config:
+        queues: demo-in

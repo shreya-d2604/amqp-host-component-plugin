@@ -1,0 +1,5 @@
+package wasmcloud:amqp-echo@0.1.0;
+
+world echo {
+  include wasmcloud:amqp/consumer@0.1.0;
+}

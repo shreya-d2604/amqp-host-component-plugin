@@ -1,0 +1,30 @@
+package wasmcloud:amqp@0.1.0;
+
+/// The host component plugin itself. Workloads use `publisher-only` or
+/// `consumer` instead.
+world plugin {
+  /// Names the workload calling `publish`, so each publishes on its own
+  /// connection.
+  import wasmcloud:host/identity@0.1.4;
+  /// Routes each `handle-delivery` call to the workload whose queue the
+  /// delivery came from, and says which workloads can be called.
+  import wasmcloud:host/workload-call@0.1.4;
+  /// Paces the loop that shares the thread between tokio and everything else.
+  import wasi:clocks/monotonic-clock@0.3.0;
+  /// The host's log.
+  import wasi:logging/logging@0.1.0-draft;
+
+  /// Served by workloads: no host built-in provides it, so the host routes
+  /// each call to a workload that exports it.
+  import handler;
+  export publisher;
+  /// Exported as well as imported, which tells the host that the plugin
+  /// serves these types itself.
+  export types;
+
+  /// Opens a workload's connection when it deploys, and closes it when it
+  /// stops.
+  export wasmcloud:host/workload-lifecycle@0.1.4;
+  /// The long-lived task that drives the broker connections.
+  export wasi:cli/run@0.3.0;
+}
