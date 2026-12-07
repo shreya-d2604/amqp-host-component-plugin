@@ -285,4 +285,4 @@ all echoed and acked; and the host refusing a workload that sets `host` under
 
 ## License
 
-Apache-2.0, the same as wasmCloud.
+Apache-2.0
