@@ -4,9 +4,8 @@ The `wasmcloud:amqp` host plugin, built as a
 [host component plugin](https://wasmcloud.com/docs/runtime/creating-host-component-plugins):
 a Wasm component the host loads at start, instead of Rust compiled into the
 host. Workloads publish to and consume from RabbitMQ, or any AMQP 0-9-1
-broker, through it. It is the native `wasmcloud-amqp` plugin in
-[`crates/wash-runtime/src/plugin/wasmcloud_amqp`](../../crates/wash-runtime/src/plugin/wasmcloud_amqp)
-converted, with the same interface and behaviour. [Differences](#differences-from-the-native-plugin)
+broker, through it. It is the native `wasmcloud-amqp` plugin converted, with
+the same interface and behaviour. [Differences](#differences-from-the-native-plugin)
 lists the few that the component model forces.
 
 > **AMQPS (TLS) is not supported yet.** The plugin speaks plain AMQP only, so
