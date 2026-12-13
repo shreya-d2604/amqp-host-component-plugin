@@ -39,10 +39,10 @@ use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 use tracing::{debug, warn};
 
-use crate::bindings::exports::wasmcloud::amqp::types as served;
+use crate::bindings::example::amqp::{handler, types as called};
+use crate::bindings::exports::example::amqp::types as served;
 use crate::bindings::exports::wasmcloud::host::workload_lifecycle::WorkloadInfo;
 use crate::bindings::wasi::clocks::monotonic_clock;
-use crate::bindings::wasmcloud::amqp::{handler, types as called};
 use crate::bindings::wasmcloud::host::{identity, workload_call};
 use crate::config::Settings;
 use crate::conn::AmqpConnection;
@@ -50,10 +50,10 @@ use crate::runtime;
 use crate::types::{ConnError, Incoming, Outgoing, Settle};
 
 /// The `handler` interface, as `workload-call` names it.
-const HANDLER: &str = "wasmcloud:amqp/handler@0.1.0";
+const HANDLER: &str = "example:amqp/handler@0.1.0";
 
-/// What a publish from a workload without a `wasmcloud:amqp` binding returns.
-const NO_BINDING: &str = "this workload has no wasmcloud:amqp binding";
+/// What a publish from a workload without an `example:amqp` binding returns.
+const NO_BINDING: &str = "this workload has no example:amqp binding";
 
 /// How long a handler may run. Past it the delivery is settled as failed, so
 /// a guest pinned on a poison message cannot hold a prefetch slot for the
@@ -95,7 +95,7 @@ pub(crate) async fn bind(workload: WorkloadInfo) -> Result<(), String> {
     let ours: Vec<_> = workload
         .interfaces
         .into_iter()
-        .filter(|binding| binding.namespace == "wasmcloud" && binding.package == "amqp")
+        .filter(|binding| binding.namespace == "example" && binding.package == "amqp")
         .collect();
     if ours.is_empty() {
         return Ok(());
@@ -109,7 +109,7 @@ pub(crate) async fn bind(workload: WorkloadInfo) -> Result<(), String> {
         .flat_map(|binding| binding.config)
         .collect();
     let settings = Settings::from_map(&config)
-        .map_err(|e| format!("invalid wasmcloud:amqp configuration for workload `{id}`: {e:#}"))?;
+        .map_err(|e| format!("invalid example:amqp configuration for workload `{id}`: {e:#}"))?;
 
     let queues = settings.queues.clone();
     let prefetch = settings.prefetch;
@@ -119,7 +119,7 @@ pub(crate) async fn bind(workload: WorkloadInfo) -> Result<(), String> {
     if !queues.is_empty() && !handles {
         warn!(
             workload.id = %id,
-            "the workload's wasmcloud:amqp config sets `queues`, but its entry does not list \
+            "the workload's example:amqp config sets `queues`, but its entry does not list \
              the `handler` interface, so nothing consumes them"
         );
     }
@@ -148,7 +148,7 @@ pub(crate) async fn bind(workload: WorkloadInfo) -> Result<(), String> {
         .map_err(|e| format!("workload `{id}`: {e:#}"))?
     };
     let (conn, waiting) = opened;
-    debug!(%broker, %vhost, ?queues, prefetch, "opened wasmcloud:amqp connection");
+    debug!(%broker, %vhost, ?queues, prefetch, "opened example:amqp connection");
 
     let binding = Binding {
         conn,
@@ -160,7 +160,7 @@ pub(crate) async fn bind(workload: WorkloadInfo) -> Result<(), String> {
     // Unbind removes a workload's binding, so this is one whose unbind never
     // ran. Nothing routes to it any more, so it only holds a socket.
     if let Some(stale) = stale {
-        warn!("replacing a wasmcloud:amqp connection this workload id still held");
+        warn!("replacing an example:amqp connection this workload id still held");
         release(stale).await;
     }
     Ok(())
@@ -174,7 +174,7 @@ pub(crate) async fn unbind(id: String) {
         release(binding).await;
         debug!(
             workload.id = %id,
-            "closed the wasmcloud:amqp connection and stopped its deliveries"
+            "closed the example:amqp connection and stopped its deliveries"
         );
     }
 }
@@ -210,7 +210,7 @@ pub(crate) async fn publish(
     runtime::on_tokio(async move { conn.publish(msg).await })
         .await
         .map_err(|e| {
-            debug!(workload.id = %workload, error = %e, "wasmcloud:amqp publish failed");
+            debug!(workload.id = %workload, error = %e, "example:amqp publish failed");
             e.into()
         })
 }
@@ -243,7 +243,7 @@ pub(crate) async fn watch() {
                     ))
                 });
                 if let Some((conn, deliveries, limit, stop)) = started {
-                    debug!(workload.id = %id, "the wasmcloud:amqp handler can be called; delivering");
+                    debug!(workload.id = %id, "the example:amqp handler can be called; delivering");
                     wit_bindgen::spawn_local(run_deliveries(id, conn, deliveries, limit, stop));
                 }
             }
@@ -271,7 +271,7 @@ async fn run_deliveries(
     let mut open = true;
     loop {
         if stop.is_cancelled() {
-            debug!(workload.id = %workload, "wasmcloud:amqp delivery loop stopped");
+            debug!(workload.id = %workload, "example:amqp delivery loop stopped");
             return;
         }
         if !(open && running.len() < limit) {
@@ -297,7 +297,7 @@ async fn run_deliveries(
                 if !stop.is_cancelled() {
                     warn!(
                         workload.id = %workload,
-                        "the AMQP connection stopped delivering; the wasmcloud:amqp handler \
+                        "the AMQP connection stopped delivering; the example:amqp handler \
                          receives nothing more"
                     );
                 }
@@ -319,15 +319,15 @@ async fn deliver(workload: String, conn: AmqpConnection, incoming: Incoming) {
     match &outcome {
         Ok(Ok(_)) => debug!(
             workload.id = %workload, %queue, delivery_tag, redelivered,
-            "wasmcloud:amqp handler returned"
+            "example:amqp handler returned"
         ),
         Ok(Err(e)) => warn!(
             workload.id = %workload, %queue, delivery_tag, redelivered, error = %e,
-            "wasmcloud:amqp handler returned an error"
+            "example:amqp handler returned an error"
         ),
         Err(e) => warn!(
             workload.id = %workload, %queue, delivery_tag, redelivered, error = %e,
-            "wasmcloud:amqp delivery failed"
+            "example:amqp delivery failed"
         ),
     }
     let how = settle_for(outcome, redelivered);

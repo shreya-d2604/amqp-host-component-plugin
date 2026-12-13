@@ -10,7 +10,7 @@ dev:
       # Built by `wash build` in the directory above.
       file: ../target/wasm32-wasip2/release/amqp_component_plugin.wasm
       # Where the broker is and who the plugin logs in as. The host lays every
-      # workload's own `wasmcloud:amqp` config over this.
+      # workload's own `example:amqp` config over this.
       config:
         host: host.wasmcloud.internal
         port: "5672"
@@ -28,7 +28,7 @@ dev:
   # What this workload asks of the plugin: the interfaces, and the queue it
   # consumes.
   host_interfaces:
-    - namespace: wasmcloud
+    - namespace: example
       package: amqp
       interfaces: [types, publisher, handler]
       version: 0.1.0

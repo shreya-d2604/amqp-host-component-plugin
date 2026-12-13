@@ -1,6 +1,6 @@
 # amqp-component-plugin
 
-The `wasmcloud:amqp` host plugin, built as a
+The `example:amqp` host plugin, built as a
 [host component plugin](https://wasmcloud.com/docs/runtime/creating-host-component-plugins):
 a Wasm component the host loads at start, instead of Rust compiled into the
 host. Workloads publish to and consume from RabbitMQ, or any AMQP 0-9-1
@@ -24,7 +24,7 @@ a socket, a password or a delivery tag.
 
 ## The interface
 
-[`wit/amqp.wit`](wit/amqp.wit) is `wasmcloud:amqp@0.1.0`, documented in full.
+[`wit/amqp.wit`](wit/amqp.wit) is `example:amqp@0.1.0`, documented in full.
 Workloads import `publisher`, and a consumer exports `handler`:
 
 ```wit
@@ -127,7 +127,7 @@ plugin's entry under `host.plugins` (`dev.plugins` for `wash dev`):
 | `password` | `guest` | Login password. Never logged or quoted in errors. |
 
 **The workload** sets what it consumes, in the `config` of its
-`wasmcloud:amqp` entry under `hostInterfaces`:
+`example:amqp` entry under `hostInterfaces`:
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -245,7 +245,7 @@ src/config.rs     a binding's config keys
 src/types.rs      the message types conn.rs and dispatch.rs share
 src/convert.rs    those types to and from WIT
 src/log.rs        tracing events to wasi:logging
-wit/              the wasmcloud:amqp package and the plugin's world
+wit/              the example:amqp package and the plugin's world
 example/          amqp-echo, the example workload
 ```
 

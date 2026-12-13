@@ -1,11 +1,11 @@
 //! Conversions between the WIT types and [`crate::types`].
 //!
-//! The plugin has two copies of `wasmcloud:amqp/types`: the one it exports,
+//! The plugin has two copies of `example:amqp/types`: the one it exports,
 //! which `publisher` uses, and the one it imports, which `handler` uses. A
 //! publish arrives in the first, a delivery leaves in the second.
 
-use crate::bindings::exports::wasmcloud::amqp::types as served;
-use crate::bindings::wasmcloud::amqp::types as called;
+use crate::bindings::example::amqp::types as called;
+use crate::bindings::exports::example::amqp::types as served;
 use crate::types::{ConnError, DeliveryMode, Incoming, Properties, Settle};
 
 impl From<served::DeliveryMode> for DeliveryMode {

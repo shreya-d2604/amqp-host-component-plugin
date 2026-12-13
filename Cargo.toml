@@ -3,7 +3,7 @@ name = "amqp-component-plugin"
 version = "0.1.0"
 edition = "2024"
 license = "Apache-2.0"
-description = "The wasmcloud:amqp host plugin as a host component plugin: publish and consume over AMQP 0-9-1 (RabbitMQ)."
+description = "The example:amqp host plugin as a host component plugin: publish and consume over AMQP 0-9-1 (RabbitMQ)."
 publish = false
 
 # Its own workspace, apart from the wasmCloud one, so it builds for

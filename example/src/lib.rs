@@ -1,4 +1,4 @@
-//! Echoes each `wasmcloud:amqp` delivery back through the publisher, so you
+//! Echoes each `example:amqp` delivery back through the publisher, so you
 //! can watch the plugin consume, call the handler, publish and settle.
 //!
 //! - A body of `reject` is rejected without requeue (dead-lettered if the
@@ -18,11 +18,11 @@ mod bindings {
 }
 
 use bindings::{
-    exports::wasmcloud::amqp::handler::Guest,
-    wasmcloud::amqp::{
+    example::amqp::{
         publisher,
         types::{Delivery, Properties, Settle},
     },
+    exports::example::amqp::handler::Guest,
 };
 
 /// Where an echo goes when the delivery names no `reply-to`.

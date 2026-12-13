@@ -1,4 +1,4 @@
-package wasmcloud:amqp@0.1.0;
+package example:amqp@0.1.0;
 
 /// The host component plugin itself. Workloads use `publisher-only` or
 /// `consumer` instead.

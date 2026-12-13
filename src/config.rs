@@ -68,7 +68,7 @@ impl Settings {
     /// key, never quoting the password.
     pub(crate) fn from_map(map: &HashMap<String, String>) -> anyhow::Result<Self> {
         let Some(host) = map.get(HOST) else {
-            bail!("wasmcloud:amqp requires a `{HOST}` config value");
+            bail!("example:amqp requires a `{HOST}` config value");
         };
         let host = host.trim();
         if host.is_empty() {

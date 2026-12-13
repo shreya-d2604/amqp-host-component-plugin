@@ -1,4 +1,4 @@
-package wasmcloud:amqp@0.1.0;
+package example:amqp@0.1.0;
 
 /// Types shared by the publisher and the handler.
 ///
